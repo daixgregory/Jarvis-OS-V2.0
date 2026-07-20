@@ -1,1 +1,463 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>JARVIS-OS v2.0</title>
+  <style>
+    :root {
+      --bg-color: #08090c;
+      --card-bg: #12151e;
+      --card-border: #1e2433;
+      --accent-green: #00ff88;
+      --accent-blue: #00d2ff;
+      --accent-orange: #ff9900;
+      --accent-purple: #a855f7;
+      --text-main: #f3f4f6;
+      --text-muted: #8c96a8;
+      --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+    
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      font-family: var(--font-family);
+      padding-bottom: 90px;
+      overflow-x: hidden;
+    }
+
+    /* HEADER */
+    header {
+      padding: 50px 20px 15px;
+      background: rgba(18, 21, 30, 0.8);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      border-bottom: 1px solid var(--card-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    header h1 { font-size: 1.3rem; font-weight: 800; tracking-wide: 1px; display: flex; align-items: center; gap: 8px; }
+    .status-badge { font-size: 0.65rem; background: rgba(0, 255, 136, 0.15); color: var(--accent-green); padding: 4px 8px; border-radius: 12px; border: 1px solid var(--accent-green); font-weight: bold; }
+
+    /* CONTAINERS & TABS */
+    .container { padding: 15px; max-width: 600px; margin: 0 auto; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; animation: fadeIn 0.25s ease-in-out; }
+
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* CARDS */
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 18px;
+      margin-bottom: 15px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .card-title { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); font-weight: 700; }
+    .card-value { font-size: 1.8rem; font-weight: 800; color: #fff; margin: 5px 0; }
+    
+    /* PROGRESS BAR */
+    .progress-container { background: #1c2230; height: 10px; border-radius: 5px; width: 100%; overflow: hidden; margin-top: 10px; }
+    .progress-bar { height: 100%; background: linear-gradient(90deg, var(--accent-blue), var(--accent-green)); width: 0%; transition: width 0.4s ease; }
+
+    /* GANTT STYLING */
+    .project-card { border-left: 4px solid var(--accent-blue); }
+    .phase-title { font-size: 0.95rem; font-weight: 700; color: var(--accent-blue); margin: 12px 0 8px; display: flex; justify-content: space-between; }
+    .task-list { list-style: none; }
+    .task-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      background: rgba(255,255,255,0.02);
+      border-radius: 8px;
+      margin-bottom: 6px;
+      font-size: 0.85rem;
+    }
+    .task-item.completed span { text-decoration: line-through; color: var(--text-muted); }
+    .task-checkbox { width: 18px; height: 18px; accent-color: var(--accent-green); cursor: pointer; }
+
+    /* AGENDA / PLANNING */
+    .agenda-controls { display: flex; gap: 10px; margin-bottom: 15px; }
+    .input-field { background: #1a1f2c; border: 1px solid var(--card-border); color: #fff; padding: 10px; border-radius: 10px; font-size: 0.85rem; width: 100%; }
+    .btn { background: var(--accent-green); color: #000; font-weight: bold; border: none; padding: 10px 15px; border-radius: 10px; cursor: pointer; font-size: 0.85rem; }
+    
+    .timeline-item {
+      display: flex;
+      gap: 12px;
+      padding: 12px;
+      border-left: 3px solid var(--accent-purple);
+      background: rgba(255,255,255,0.02);
+      border-radius: 0 12px 12px 0;
+      margin-bottom: 10px;
+    }
+    .timeline-time { font-size: 0.75rem; font-weight: bold; color: var(--accent-purple); min-width: 50px; }
+    .timeline-body { flex: 1; }
+    .timeline-title { font-size: 0.9rem; font-weight: 600; }
+    .timeline-tag { font-size: 0.65rem; display: inline-block; padding: 2px 6px; border-radius: 4px; background: rgba(255,255,255,0.1); margin-top: 4px; }
+
+    /* NAVIGATION BOTTOM */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      height: 70px;
+      background: rgba(12, 14, 20, 0.95);
+      backdrop-filter: blur(15px);
+      border-top: 1px solid var(--card-border);
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      z-index: 1000;
+      padding-bottom: 10px;
+    }
+    .nav-btn {
+      background: none; border: none; color: var(--text-muted);
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      font-size: 0.65rem; font-weight: 600; cursor: pointer; width: 25%;
+    }
+    .nav-btn.active { color: var(--accent-green); }
+    .nav-icon { font-size: 1.2rem; }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header>
+    <h1>🛸 JARVIS-OS</h1>
+    <span class="status-badge">ONLINE</span>
+  </header>
+
+  <div class="container">
+
+    <!-- TAB 1: DASHBOARD -->
+    <section id="tab-dashboard" class="tab-content active">
+      
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Patrimoine Liquide</span>
+          <span>🟢 Ligne Verte</span>
+        </div>
+        <div class="card-value" id="val-patrimoine">75 000 €</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">🎯 Objectif Expatriation 2030</span>
+          <span id="txt-progress-expat">12.5%</span>
+        </div>
+        <div class="card-value">600 000 €</div>
+        <div class="progress-container">
+          <div class="progress-bar" id="bar-progress-expat" style="width: 12.5%;"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">🗽 Indice d'Autonomie</span>
+        </div>
+        <div class="card-value">3.1 Années</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">🤖 Coach JARVIS</span>
+        </div>
+        <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.4;" id="coach-insight">
+          "Focus sur le Jalon 1 (Cap 150k€). N'oublie pas de valider tes tâches de maintenance et d'alimenter ton agenda de la semaine."
+        </p>
+      </div>
+
+    </section>
+
+    <!-- TAB 2: GANTT / PROJETS -->
+    <section id="tab-gantt" class="tab-content">
+      <h2 style="font-size: 1.1rem; margin-bottom: 15px; color: var(--text-main);">📊 Planning de Gantt & Jalons</h2>
+      <div id="gantt-projects-container"></div>
+    </section>
+
+    <!-- TAB 3: AGENDA / TIME-BLOCKING -->
+    <section id="tab-agenda" class="tab-content">
+      <h2 style="font-size: 1.1rem; margin-bottom: 15px;">📅 Agenda & Time-Blocking</h2>
+      
+      <!-- Saisie Rapide -->
+      <div class="card">
+        <div class="card-title" style="margin-bottom:10px;">Ajouter une activité</div>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <input type="text" id="event-title" class="input-field" placeholder="Ex: Séance Muscu / Chantier...">
+          <div style="display:flex; gap:8px;">
+            <input type="time" id="event-time" class="input-field" value="08:00">
+            <select id="event-tag" class="input-field">
+              <option value="Projet">🔨 Chantier/BTP</option>
+              <option value="Finance">📈 Finance</option>
+              <option value="Sport">🏋️ Sport</option>
+              <option value="Perso">🏠 Perso/Famille</option>
+            </select>
+          </div>
+          <button class="btn" onclick="addAgendaItem()">+ Ajouter au planning</button>
+        </div>
+      </div>
+
+      <!-- Timeline du jour -->
+      <div id="agenda-timeline"></div>
+    </section>
+
+    <!-- TAB 4: SYSTEME / DATA -->
+    <section id="tab-settings" class="tab-content">
+      <h2 style="font-size: 1.1rem; margin-bottom: 15px;">⚙️ Configuration JARVIS</h2>
+      
+      <div class="card">
+        <div class="card-title" style="margin-bottom:10px;">Mise à jour du Patrimoine</div>
+        <input type="number" id="input-patrimoine" class="input-field" placeholder="Montant en € (ex: 75000)" style="margin-bottom:10px;">
+        <button class="btn" onclick="updatePatrimoine()">Mettre à jour</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title" style="margin-bottom:10px;">Données Système</div>
+        <p style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 10px;">Réinitialiser l'application avec les données d'origine.</p>
+        <button class="btn" style="background:#ff3366; color:#fff;" onclick="resetSystemData()">Réinitialiser tout</button>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- NAVIGATION BOTTOM BAR -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="switchTab('dashboard', this)">
+      <span class="nav-icon">📊</span>
+      <span>Dashboard</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('gantt', this)">
+      <span class="nav-icon">📈</span>
+      <span>Gantt</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('agenda', this)">
+      <span class="nav-icon">📅</span>
+      <span>Agenda</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('settings', this)">
+      <span class="nav-icon">⚙️</span>
+      <span>Système</span>
+    </button>
+  </nav>
+
+  <script>
+    // --- DONNÉES INITIALES DU SYSTÈME ---
+    const defaultData = {
+      patrimoineLiquide: 75000,
+      objectifExpat: 600000,
+      projects: [
+        {
+          id: 'expat',
+          title: '🎯 Objectif Expatriation 2030',
+          phases: [
+            {
+              name: 'Phase 1 : Capitalisation (2026 - 2027)',
+              tasks: [
+                { id: 'e1', text: 'Atteindre le palier de 150 000 € liquide', done: false },
+                { id: 'e2', text: 'Automatiser les flux d\'épargne DCA', done: true }
+              ]
+            },
+            {
+              name: 'Phase 2 : Veille & Juridique (2027 - 2028)',
+              tasks: [
+                { id: 'e3', text: 'Étude des régimes fiscaux & conventions', done: false },
+                { id: 'e4', text: 'Analyse des options de résidence locale', done: false }
+              ]
+            },
+            {
+              name: 'Phase 3 : Logistique Famille (2028 - 2029)',
+              tasks: [
+                { id: 'e5', text: 'Planification scolarité des enfants', done: false },
+                { id: 'e6', text: 'Organisation de la transition immobilière', done: false }
+              ]
+            }
+          ]
+        },
+        {
+          id: 'immo',
+          title: '🏡 Immobilier & Autoconstruction',
+          phases: [
+            {
+              name: 'Phase 1 : Sourcing & Faisabilité',
+              tasks: [
+                { id: 'i1', text: 'Veille terrains ou vieux bâtis à haut potentiel', done: true },
+                { id: 'i2', text: 'Chiffrage ratios achat / travaux / revente', done: false }
+              ]
+            },
+            {
+              name: 'Phase 2 : Gros Œuvre & Structure',
+              tasks: [
+                { id: 'i3', text: 'Plans de masse & Permis de construire', done: false },
+                { id: 'i4', text: 'Terrassement et maçonnerie', done: false }
+              ]
+            }
+          ]
+        },
+        {
+          id: 'meca',
+          title: '🚗 Mécanique & Atelier',
+          phases: [
+            {
+              name: 'Phase 1 : Maintenance du parc',
+              tasks: [
+                { id: 'm1', text: 'Suivi des échéances d\'entretien (Vidanges/Freins)', done: true },
+                { id: 'm2', text: 'Diagnostics électroniques & Commande pièces', done: false }
+              ]
+            }
+          ]
+        }
+      ],
+      agenda: [
+        { id: 1, time: '07:00', title: 'Routine matinale & Revue Bourse', tag: 'Finance' },
+        { id: 2, time: '09:00', title: 'Chantier / Avancement travaux', tag: 'Projet' },
+        { id: 3, time: '17:30', title: 'Séance Entraînement / Musculation', tag: 'Sport' }
+      ]
+    };
+
+    let jarvisData = JSON.parse(localStorage.getItem('JARVIS_DATA')) || defaultData;
+
+    function saveData() {
+      localStorage.setItem('JARVIS_DATA', JSON.stringify(jarvisData));
+      renderDashboard();
+    }
+
+    // --- NAVIGATION ---
+    function switchTab(tabId, btn) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+      document.getElementById('tab-' + tabId).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    // --- DASHBOARD RENDER ---
+    function renderDashboard() {
+      document.getElementById('val-patrimoine').innerText = jarvisData.patrimoineLiquide.toLocaleString('fr-FR') + ' €';
+      const pct = ((jarvisData.patrimoineLiquide / jarvisData.objectifExpat) * 100).toFixed(1);
+      document.getElementById('txt-progress-expat').innerText = pct + '%';
+      document.getElementById('bar-progress-expat').style.width = Math.min(pct, 100) + '%';
+    }
+
+    function updatePatrimoine() {
+      const val = parseFloat(document.getElementById('input-patrimoine').value);
+      if(!isNaN(val)) {
+        jarvisData.patrimoineLiquide = val;
+        saveData();
+        document.getElementById('input-patrimoine').value = '';
+        alert('Patrimoine mis à jour !');
+      }
+    }
+
+    // --- GANTT RENDER ---
+    function renderGantt() {
+      const container = document.getElementById('gantt-projects-container');
+      container.innerHTML = '';
+
+      jarvisData.projects.forEach(project => {
+        let totalTasks = 0;
+        let doneTasks = 0;
+
+        project.phases.forEach(p => p.tasks.forEach(t => {
+          totalTasks++;
+          if(t.done) doneTasks++;
+        }));
+
+        const projProgress = totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0;
+
+        let html = `
+          <div class="card project-card">
+            <div class="card-header">
+              <span class="card-title" style="color:#fff;">${project.title}</span>
+              <span style="color:var(--accent-green); font-weight:bold;">${projProgress}%</span>
+            </div>
+            <div class="progress-container" style="margin-bottom:15px;">
+              <div class="progress-bar" style="width: ${projProgress}%;"></div>
+            </div>
+        `;
+
+        project.phases.forEach(phase => {
+          html += `<div class="phase-title">${phase.name}</div><ul class="task-list">`;
+          phase.tasks.forEach(task => {
+            html += `
+              <li class="task-item ${task.done ? 'completed' : ''}">
+                <input type="checkbox" class="task-checkbox" ${task.done ? 'checked' : ''} onchange="toggleTask('${project.id}', '${task.id}')">
+                <span>${task.text}</span>
+              </li>
+            `;
+          });
+          html += `</ul>`;
+        });
+
+        html += `</div>`;
+        container.innerHTML += html;
+      });
+    }
+
+    function toggleTask(projectId, taskId) {
+      const proj = jarvisData.projects.find(p => p.id === projectId);
+      if(proj) {
+        proj.phases.forEach(phase => {
+          const task = phase.tasks.find(t => t.id === taskId);
+          if(task) task.done = !task.done;
+        });
+        saveData();
+        renderGantt();
+      }
+    }
+
+    // --- AGENDA RENDER ---
+    function renderAgenda() {
+      const timeline = document.getElementById('agenda-timeline');
+      timeline.innerHTML = '';
+
+      jarvisData.agenda.sort((a,b) => a.time.localeCompare(b.time)).forEach(item => {
+        timeline.innerHTML += `
+          <div class="timeline-item">
+            <div class="timeline-time">${item.time}</div>
+            <div class="timeline-body">
+              <div class="timeline-title">${item.title}</div>
+              <span class="timeline-tag">${item.tag}</span>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    function addAgendaItem() {
+      const title = document.getElementById('event-title').value;
+      const time = document.getElementById('event-time').value;
+      const tag = document.getElementById('event-tag').value;
+
+      if(title && time) {
+        jarvisData.agenda.push({ id: Date.now(), time, title, tag });
+        saveData();
+        renderAgenda();
+        document.getElementById('event-title').value = '';
+      }
+    }
+
+    function resetSystemData() {
+      if(confirm("Réinitialiser l'application avec les données par défaut ?")) {
+        jarvisData = defaultData;
+        saveData();
+        location.reload();
+      }
+    }
+
+    // --- INIT ---
+    renderDashboard();
+    renderGantt();
+    renderAgenda();
+  </script>
+</body>
+</html>
 
